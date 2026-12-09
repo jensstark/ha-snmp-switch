@@ -1,0 +1,21 @@
+{
+  "domain": "snmp_switch",
+  "name": "SNMP Switch",
+  "codeowners": [
+    "@jensstark"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/jensstark/ha-snmp-switch",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/jensstark/ha-snmp-switch/issues",
+  "loggers": [
+    "pyasn1",
+    "pysmi",
+    "pysnmp"
+  ],
+  "requirements": [
+    "pysnmp"
+  ],
+  "version": "0.1.0"
+}

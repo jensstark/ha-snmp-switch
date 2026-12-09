@@ -1,0 +1,36 @@
+name: Bug report
+description: Something does not work as described.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: SNMP Switch version
+      description: Settings → Devices & services → SNMP Switch, or manifest.json.
+    validations:
+      required: true
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+    validations:
+      required: true
+  - type: input
+    id: switch_model
+    attributes:
+      label: Switch model and firmware
+      description: e.g. TP-Link SG3210X-M2 with firmware 1.0.27
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log entries or diagnostics
+      description: Integration → ⋮ → Download diagnostics. Community, host, MAC/IP addresses and neighbour names are redacted.
+      render: text

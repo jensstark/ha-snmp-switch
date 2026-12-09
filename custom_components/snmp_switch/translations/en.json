@@ -1,0 +1,326 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SNMP switch",
+        "description": "Reads a managed switch over SNMP v2c.",
+        "data": {
+          "host": "Host",
+          "port": "SNMP port",
+          "community": "Community"
+        },
+        "data_description": {
+          "host": "Host name or IP address of the switch",
+          "port": "161 unless changed",
+          "community": "SNMP v2c community with read access"
+        }
+      },
+      "ports": {
+        "title": "Ports",
+        "description": "{model} with {ports} ports. Choose the ports that get entities.",
+        "data": {
+          "name": "Name",
+          "selected_ports": "Ports"
+        },
+        "data_description": {
+          "name": "Name of the device in Home Assistant"
+        }
+      },
+      "labels": {
+        "title": "Port assignment",
+        "description": "What is connected to each port? The text follows \"Port N\" in the entity names, e.g. \"Port 4 Uplink\". Leave empty for just \"Port N\".",
+        "data": {
+          "label_1": "Port 1",
+          "label_2": "Port 2",
+          "label_3": "Port 3",
+          "label_4": "Port 4",
+          "label_5": "Port 5",
+          "label_6": "Port 6",
+          "label_7": "Port 7",
+          "label_8": "Port 8",
+          "label_9": "Port 9",
+          "label_10": "Port 10",
+          "label_11": "Port 11",
+          "label_12": "Port 12",
+          "label_13": "Port 13",
+          "label_14": "Port 14",
+          "label_15": "Port 15",
+          "label_16": "Port 16",
+          "label_17": "Port 17",
+          "label_18": "Port 18",
+          "label_19": "Port 19",
+          "label_20": "Port 20",
+          "label_21": "Port 21",
+          "label_22": "Port 22",
+          "label_23": "Port 23",
+          "label_24": "Port 24",
+          "label_25": "Port 25",
+          "label_26": "Port 26",
+          "label_27": "Port 27",
+          "label_28": "Port 28",
+          "label_29": "Port 29",
+          "label_30": "Port 30",
+          "label_31": "Port 31",
+          "label_32": "Port 32",
+          "label_33": "Port 33",
+          "label_34": "Port 34",
+          "label_35": "Port 35",
+          "label_36": "Port 36",
+          "label_37": "Port 37",
+          "label_38": "Port 38",
+          "label_39": "Port 39",
+          "label_40": "Port 40",
+          "label_41": "Port 41",
+          "label_42": "Port 42",
+          "label_43": "Port 43",
+          "label_44": "Port 44",
+          "label_45": "Port 45",
+          "label_46": "Port 46",
+          "label_47": "Port 47",
+          "label_48": "Port 48",
+          "label_49": "Port 49",
+          "label_50": "Port 50",
+          "label_51": "Port 51",
+          "label_52": "Port 52",
+          "label_53": "Port 53",
+          "label_54": "Port 54",
+          "label_55": "Port 55",
+          "label_56": "Port 56",
+          "label_57": "Port 57",
+          "label_58": "Port 58",
+          "label_59": "Port 59",
+          "label_60": "Port 60",
+          "label_61": "Port 61",
+          "label_62": "Port 62",
+          "label_63": "Port 63",
+          "label_64": "Port 64"
+        }
+      },
+      "reconfigure": {
+        "title": "Change connection",
+        "data": {
+          "host": "Host",
+          "port": "SNMP port",
+          "community": "Community"
+        },
+        "data_description": {
+          "host": "Host name or IP address of the switch",
+          "port": "161 unless changed",
+          "community": "SNMP v2c community with read access"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The switch does not answer. Check host, port, community and that SNMP is enabled.",
+      "no_ports": "The switch reports no physical ports.",
+      "unknown": "Unexpected error, see the log."
+    },
+    "abort": {
+      "already_configured": "This switch is already configured.",
+      "reconfigure_successful": "The connection was changed.",
+      "wrong_device": "This address belongs to a different switch."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "SNMP switch options",
+        "description": "The switch has {ports} ports.",
+        "data": {
+          "scan_interval_seconds": "Polling interval",
+          "selected_ports": "Ports"
+        },
+        "data_description": {
+          "scan_interval_seconds": "Rates are averaged over this interval.",
+          "selected_ports": "Deselected ports lose their entities."
+        }
+      },
+      "labels": {
+        "title": "Port assignment",
+        "description": "What is connected to each port? The text follows \"Port N\" in the entity names, e.g. \"Port 4 Uplink\". Leave empty for just \"Port N\".",
+        "data": {
+          "label_1": "Port 1",
+          "label_2": "Port 2",
+          "label_3": "Port 3",
+          "label_4": "Port 4",
+          "label_5": "Port 5",
+          "label_6": "Port 6",
+          "label_7": "Port 7",
+          "label_8": "Port 8",
+          "label_9": "Port 9",
+          "label_10": "Port 10",
+          "label_11": "Port 11",
+          "label_12": "Port 12",
+          "label_13": "Port 13",
+          "label_14": "Port 14",
+          "label_15": "Port 15",
+          "label_16": "Port 16",
+          "label_17": "Port 17",
+          "label_18": "Port 18",
+          "label_19": "Port 19",
+          "label_20": "Port 20",
+          "label_21": "Port 21",
+          "label_22": "Port 22",
+          "label_23": "Port 23",
+          "label_24": "Port 24",
+          "label_25": "Port 25",
+          "label_26": "Port 26",
+          "label_27": "Port 27",
+          "label_28": "Port 28",
+          "label_29": "Port 29",
+          "label_30": "Port 30",
+          "label_31": "Port 31",
+          "label_32": "Port 32",
+          "label_33": "Port 33",
+          "label_34": "Port 34",
+          "label_35": "Port 35",
+          "label_36": "Port 36",
+          "label_37": "Port 37",
+          "label_38": "Port 38",
+          "label_39": "Port 39",
+          "label_40": "Port 40",
+          "label_41": "Port 41",
+          "label_42": "Port 42",
+          "label_43": "Port 43",
+          "label_44": "Port 44",
+          "label_45": "Port 45",
+          "label_46": "Port 46",
+          "label_47": "Port 47",
+          "label_48": "Port 48",
+          "label_49": "Port 49",
+          "label_50": "Port 50",
+          "label_51": "Port 51",
+          "label_52": "Port 52",
+          "label_53": "Port 53",
+          "label_54": "Port 54",
+          "label_55": "Port 55",
+          "label_56": "Port 56",
+          "label_57": "Port 57",
+          "label_58": "Port 58",
+          "label_59": "Port 59",
+          "label_60": "Port 60",
+          "label_61": "Port 61",
+          "label_62": "Port 62",
+          "label_63": "Port 63",
+          "label_64": "Port 64"
+        }
+      }
+    },
+    "abort": {
+      "cannot_connect": "The switch does not answer. Check host, port, community and that SNMP is enabled.",
+      "no_ports": "The switch reports no physical ports.",
+      "unknown": "Unexpected error, see the log."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "reachable": {
+        "name": "Reachable"
+      },
+      "port_link": {
+        "name": "{port} Link",
+        "state_attributes": {
+          "admin_status": {
+            "name": "Admin status"
+          },
+          "last_change": {
+            "name": "Last change"
+          }
+        }
+      },
+      "port_loop": {
+        "name": "{port} loop",
+        "state_attributes": {
+          "loop_state": {
+            "name": "Loop state"
+          },
+          "block_state": {
+            "name": "Block state"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "uptime": {
+        "name": "Uptime"
+      },
+      "cpu": {
+        "name": "CPU load"
+      },
+      "memory": {
+        "name": "Memory usage"
+      },
+      "firmware": {
+        "name": "Firmware"
+      },
+      "temperature": {
+        "name": "Temperature {sensor}"
+      },
+      "port_speed": {
+        "name": "{port} speed"
+      },
+      "port_rx_rate": {
+        "name": "{port} receive rate"
+      },
+      "port_tx_rate": {
+        "name": "{port} send rate"
+      },
+      "port_received": {
+        "name": "{port} received"
+      },
+      "port_sent": {
+        "name": "{port} sent"
+      },
+      "port_errors": {
+        "name": "{port} errors",
+        "state_attributes": {
+          "in": {
+            "name": "In"
+          },
+          "out": {
+            "name": "Out"
+          }
+        }
+      },
+      "port_discards": {
+        "name": "{port} discards",
+        "state_attributes": {
+          "in": {
+            "name": "In"
+          },
+          "out": {
+            "name": "Out"
+          }
+        }
+      },
+      "port_mac_count": {
+        "name": "{port} MAC addresses"
+      },
+      "port_neighbour": {
+        "name": "{port} neighbour",
+        "state_attributes": {
+          "port_description": {
+            "name": "Neighbour port"
+          },
+          "port_id": {
+            "name": "Neighbour port ID"
+          },
+          "chassis_id": {
+            "name": "Chassis ID"
+          },
+          "system_description": {
+            "name": "System description"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "The switch does not answer: {error}"
+    },
+    "invalid_data": {
+      "message": "Unusable answer from the switch: {error}"
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "reachable": {
+        "default": "mdi:lan-connect",
+        "state": {
+          "off": "mdi:lan-disconnect"
+        }
+      },
+      "port_link": {
+        "default": "mdi:ethernet",
+        "state": {
+          "off": "mdi:ethernet-off"
+        }
+      },
+      "port_loop": {
+        "default": "mdi:sync-alert",
+        "state": {
+          "off": "mdi:sync"
+        }
+      }
+    },
+    "sensor": {
+      "uptime": {
+        "default": "mdi:timer-outline"
+      },
+      "cpu": {
+        "default": "mdi:cpu-64-bit"
+      },
+      "memory": {
+        "default": "mdi:memory"
+      },
+      "firmware": {
+        "default": "mdi:package-variant"
+      },
+      "port_speed": {
+        "default": "mdi:speedometer"
+      },
+      "port_rx_rate": {
+        "default": "mdi:download-network"
+      },
+      "port_tx_rate": {
+        "default": "mdi:upload-network"
+      },
+      "port_received": {
+        "default": "mdi:download"
+      },
+      "port_sent": {
+        "default": "mdi:upload"
+      },
+      "port_errors": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "port_discards": {
+        "default": "mdi:delete-sweep-outline"
+      },
+      "port_mac_count": {
+        "default": "mdi:devices"
+      },
+      "port_neighbour": {
+        "default": "mdi:lan"
+      }
+    }
+  }
+}
