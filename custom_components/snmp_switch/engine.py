@@ -16,16 +16,17 @@ DATA_ENGINE = f"{DOMAIN}_engine"
 async def async_get_engine(hass: HomeAssistant) -> SnmpEngine:
     """Return the shared SNMP engine, created in the executor (it loads MIB files)."""
     engine: SnmpEngine | None = hass.data.get(DATA_ENGINE)
-    if engine is None:
-        engine = await hass.async_add_executor_job(create_engine)
-        hass.data[DATA_ENGINE] = engine
+    if engine is not None:
+        return engine
+    created: SnmpEngine = await hass.async_add_executor_job(create_engine)
+    hass.data[DATA_ENGINE] = created
 
-        @callback
-        def _close(_event: Event) -> None:
-            engine.close_dispatcher()
+    @callback
+    def _close(_event: Event) -> None:
+        created.close_dispatcher()
 
-        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _close)
-    return engine
+    hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _close)
+    return created
 
 
 async def async_create_client(
