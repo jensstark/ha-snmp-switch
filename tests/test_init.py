@@ -86,7 +86,9 @@ async def test_entities(hass: HomeAssistant, init_entry: MockConfigEntry) -> Non
 
 
 async def test_device(hass: HomeAssistant, init_entry: MockConfigEntry) -> None:
-    device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, SWITCH_MAC))
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, SWITCH_MAC), init_entry.entry_id
+    )
     assert device is not None
     assert device.name == "switch-1"
     assert device.manufacturer == "TP-Link"

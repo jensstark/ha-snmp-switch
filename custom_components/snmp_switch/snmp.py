@@ -84,6 +84,11 @@ def convert(value: object) -> SnmpValue:
         return None
 
 
+def object_type(oid: str) -> ObjectType:
+    """Return the request object of a numeric OID."""
+    return ObjectType(ObjectIdentity(oid))
+
+
 def oid_text(oid: Any) -> str:  # noqa: ANN401 - pysnmp ObjectName, untyped
     """Return the dotted numeric form of an OID returned by pysnmp."""
     return ".".join(str(part) for part in oid.asTuple())
@@ -127,7 +132,7 @@ class PysnmpTransport:
                 self._auth,
                 target,
                 ContextData(),
-                *(ObjectType(ObjectIdentity(oid)) for oid in chunk),
+                *(object_type(oid) for oid in chunk),
             )
             if error_indication:
                 raise self._failed(f"{self._host}: {error_indication}")
@@ -144,7 +149,7 @@ class PysnmpTransport:
 
     async def _get_one(self, target: UdpTransportTarget, oid: str) -> dict[str, SnmpValue]:
         error_indication, error_status, _index, var_binds = await get_cmd(
-            self._engine, self._auth, target, ContextData(), ObjectType(ObjectIdentity(oid))
+            self._engine, self._auth, target, ContextData(), object_type(oid)
         )
         if error_indication:
             raise self._failed(f"{self._host}: {error_indication}")

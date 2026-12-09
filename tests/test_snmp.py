@@ -76,8 +76,7 @@ async def test_get_in_chunks(target: AsyncMock) -> None:
         return None, 0, 0, [_bind(str(obj[0]), Integer32(1)) for obj in args[4:]]
 
     with (
-        patch.object(snmp, "ObjectType", lambda identity: (identity,)),
-        patch.object(snmp, "ObjectIdentity", lambda oid: oid),
+        patch.object(snmp, "object_type", lambda oid: (oid,)),
         patch.object(snmp, "get_cmd", side_effect=get_cmd) as mock_get,
     ):
         result = await _transport().get(oids)
@@ -110,8 +109,7 @@ async def test_get_error_status_reads_one_by_one(target: AsyncMock) -> None:
         return None, 0, 0, [_bind(oid, Integer32(7))]
 
     with (
-        patch.object(snmp, "ObjectType", lambda identity: (identity,)),
-        patch.object(snmp, "ObjectIdentity", lambda oid: oid),
+        patch.object(snmp, "object_type", lambda oid: (oid,)),
         patch.object(snmp, "get_cmd", side_effect=get_cmd),
     ):
         result = await _transport().get(["1.3.6.1.1", "1.3.6.1.2"])
