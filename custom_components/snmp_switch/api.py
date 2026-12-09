@@ -180,6 +180,7 @@ class PortData:
     rx_rate: float | None = None  # Mbit/s
     tx_rate: float | None = None
     mac_count: int | None = None
+    macs: list[str] = field(default_factory=list)
     neighbour: Neighbour | None = None
     loop: bool | None = None
     loop_state: str | None = None
@@ -241,6 +242,14 @@ def mac_text(value: SnmpValue) -> str | None:
 def number(value: SnmpValue) -> int | None:
     """Return an integer value, None for anything else."""
     return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def fdb_mac(index: str) -> str | None:
+    """Return the MAC address of a forwarding table index (six decimal octets)."""
+    parts = index.split(".")
+    if len(parts) != 6 or not all(part.isdigit() and int(part) < 256 for part in parts):
+        return None
+    return ":".join(f"{int(part):02X}" for part in parts)
 
 
 def index_of(oid: str, column: str) -> str:
@@ -556,14 +565,23 @@ class SwitchClient:
         return {port: index for port, value in rows.items() if (index := number(value)) is not None}
 
     async def _mac_counts(self, ports: dict[int, PortData], bridge: Mapping[str, int]) -> None:
-        """Count the learned MAC addresses per port (BRIDGE-MIB forwarding table)."""
+        """Collect the learned MAC addresses per port (BRIDGE-MIB forwarding table).
+
+        dot1dTpFdbTable is indexed by the address itself, as six decimal octets.
+        """
         for port in ports.values():
             port.mac_count = 0
-        for _oid, value in await self.transport.walk(BRIDGE_FDB_PORT):
+            port.macs = []
+        for oid, value in await self.transport.walk(BRIDGE_FDB_PORT):
             if_index = bridge.get(str(number(value)))
-            if if_index in ports:
-                count = ports[if_index].mac_count or 0
-                ports[if_index].mac_count = count + 1
+            if if_index not in ports:
+                continue
+            port = ports[if_index]
+            port.mac_count = (port.mac_count or 0) + 1
+            if (mac := fdb_mac(index_of(oid, BRIDGE_FDB_PORT))) is not None:
+                port.macs.append(mac)
+        for port in ports.values():
+            port.macs.sort()
 
     async def _neighbours(self, ports: dict[int, PortData], bridge: Mapping[str, int]) -> None:
         """Attach the LLDP neighbours.

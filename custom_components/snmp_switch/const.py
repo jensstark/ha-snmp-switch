@@ -36,3 +36,5 @@ REQUEST_RETRIES: Final = 2
 # Omada) time out on GETBULK with 25 repetitions but are reliable at 10.
 GET_CHUNK: Final = 20
 MAX_REPETITIONS: Final = 10
+# Ports with more learned addresses (uplinks) list none in the attribute.
+MAX_LISTED_MACS: Final = 16

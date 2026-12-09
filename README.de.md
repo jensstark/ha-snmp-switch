@@ -79,7 +79,7 @@ Je gewähltem Port:
 | Port *N* Empfangsrate / Senderate | Mbit/s, gemittelt über das Abfrageintervall |
 | Port *N* empfangen / gesendet | Bytezähler (`total_increasing`), **standardmäßig deaktiviert** |
 | Port *N* Fehler / Verworfen | Pakete, `total_increasing`; Attribute `in`, `out` |
-| Port *N* MAC-Adressen | gelernte Adressen am Port (BRIDGE-MIB) |
+| Port *N* MAC-Adressen | gelernte Adressen am Port (BRIDGE-MIB); Attribut `macs` listet sie auf (bis 16, nicht aufgezeichnet) |
 | Port *N* Nachbar | LLDP-Systemname; Attribute Port des Nachbarn, Chassis-ID, Beschreibung |
 | Port *N* Schleife | TP-Link-Schleifenerkennung, `an` = Schleife erkannt |
 

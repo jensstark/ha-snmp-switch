@@ -25,6 +25,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
 from .api import FEATURE_BRIDGE, FEATURE_CPU, FEATURE_LLDP, FEATURE_MEMORY, PortData, SwitchData
+from .const import MAX_LISTED_MACS
 from .coordinator import SnmpSwitchConfigEntry, SnmpSwitchCoordinator
 from .entity import PortEntity, SwitchEntity
 
@@ -65,6 +66,12 @@ def _neighbour_attributes(port: PortData) -> Mapping[str, Any]:
         "chassis_id": neighbour.chassis_id,
         "system_description": neighbour.system_description,
     }
+
+
+def _mac_attributes(port: PortData) -> Mapping[str, Any]:
+    if not port.macs or len(port.macs) > MAX_LISTED_MACS:
+        return {}
+    return {"macs": list(port.macs)}
 
 
 def _rate(
@@ -127,6 +134,7 @@ PORT_SENSORS: tuple[PortSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         feature=FEATURE_BRIDGE,
         value_fn=lambda port: port.mac_count,
+        attributes_fn=_mac_attributes,
     ),
     PortSensorDescription(
         key="neighbour",
@@ -242,6 +250,7 @@ class PortSensor(PortEntity, SensorEntity):
     """A value of one port."""
 
     entity_description: PortSensorDescription
+    _unrecorded_attributes = frozenset({"macs"})
 
     @property
     def native_value(self) -> StateType:

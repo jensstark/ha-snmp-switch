@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
@@ -57,7 +57,14 @@ async def test_entities(hass: HomeAssistant, init_entry: MockConfigEntry) -> Non
     assert errors.state == "4"
     assert errors.attributes["in"] == 3
     assert errors.attributes["out"] == 1
-    assert state(hass, "sensor.switch_1_port_4_uplink_mac_addresses") == "3"
+    macs = hass.states.get("sensor.switch_1_port_4_uplink_mac_addresses")
+    assert macs is not None
+    assert macs.state == "3"
+    assert macs.attributes["macs"] == [f"02:00:00:00:01:0{number}" for number in (4, 5, 6)]
+    # Ports without learned addresses list none.
+    empty = hass.states.get("sensor.switch_1_port_2_mac_addresses")
+    assert empty is not None
+    assert "macs" not in empty.attributes
 
     neighbour = hass.states.get("sensor.switch_1_port_4_uplink_neighbour")
     assert neighbour is not None
@@ -181,3 +188,15 @@ async def test_unload_and_engine_shutdown(
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
     await hass.async_block_till_done()
     patch_transport.close_dispatcher.assert_called_once()
+
+
+async def test_uplink_lists_no_addresses(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    with patch("custom_components.snmp_switch.sensor.MAX_LISTED_MACS", 2):
+        await setup_entry(hass, entry)
+    uplink = hass.states.get("sensor.switch_1_port_4_uplink_mac_addresses")
+    assert uplink is not None
+    assert uplink.state == "3"
+    assert "macs" not in uplink.attributes
+    port_3 = hass.states.get("sensor.switch_1_port_3_mac_addresses")
+    assert port_3 is not None
+    assert port_3.attributes["macs"] == ["02:00:00:00:01:02", "02:00:00:00:01:03"]

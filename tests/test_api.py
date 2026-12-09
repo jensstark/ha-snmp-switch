@@ -123,10 +123,13 @@ async def test_poll(agent: FakeTransport, client: SwitchClient) -> None:
         assert port.admin_up is True
         assert port.speed == SPEEDS.get(number, 0)
         assert port.mac_count == MACS_PER_PORT.get(number, 0)
+        assert len(port.macs) == port.mac_count
         assert port.loop is (number == LOOP_PORT)
         # No previous poll: no rates yet.
         assert port.rx_rate is None
         assert (port.last_change is not None) is (number in UP_PORTS)
+    # Forwarding table index = the address as six decimal octets.
+    assert data.ports[if_index(3)].macs == ["02:00:00:00:01:02", "02:00:00:00:01:03"]
     port_5 = data.ports[if_index(5)]
     assert (port_5.errors, port_5.in_errors, port_5.out_errors) == (4, 3, 1)
     assert data.ports[if_index(4)].discards == 2
@@ -269,6 +272,10 @@ def test_helpers() -> None:
     assert api.manufacturer_of("") is None
     assert api.index_of("1.2.3.4", "1.2") == "3.4"
     assert api.index_of("1.3.3.4", "1.2") == ""
+    assert api.fdb_mac("2.0.0.0.1.255") == "02:00:00:00:01:FF"
+    assert api.fdb_mac("2.0.0.0.1") is None
+    assert api.fdb_mac("2.0.0.0.1.256") is None
+    assert api.fdb_mac("2.0.0.0.1.x") is None
 
 
 def test_port_oids() -> None:
@@ -300,3 +307,15 @@ def test_port_sums() -> None:
     port = _sample(None, 0.0, None).ports[1]
     assert port.discards is None
     assert port.errors == 0
+
+
+async def test_poll_unusual_forwarding_index(agent: FakeTransport, client: SwitchClient) -> None:
+    info = await client.discover()
+    # Counted, but no address can be read from a malformed index.
+    agent.values[f"{api.BRIDGE_FDB_PORT}.2.0.0.1"] = 1
+    data = await client.poll(
+        ALL_PORTS, info.features, firmware_oid=info.firmware_oid, temperature_sensors=[]
+    )
+    port = data.ports[if_index(1)]
+    assert port.mac_count == MACS_PER_PORT[1] + 1
+    assert len(port.macs) == MACS_PER_PORT[1]

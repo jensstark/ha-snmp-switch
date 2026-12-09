@@ -79,7 +79,7 @@ Per selected port:
 | Port *N* receive rate / send rate | Mbit/s, averaged over the polling interval |
 | Port *N* received / sent | byte counters (`total_increasing`), **disabled by default** |
 | Port *N* errors / discards | packets, `total_increasing`; attributes `in`, `out` |
-| Port *N* MAC addresses | learned addresses on the port (BRIDGE-MIB) |
+| Port *N* MAC addresses | learned addresses on the port (BRIDGE-MIB); attribute `macs` lists them (up to 16, not recorded) |
 | Port *N* neighbour | LLDP system name; attributes neighbour port, chassis ID, description |
 | Port *N* loop | TP-Link loopback detection, `on` = loop found |
 
