@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## 0.2.1 - 2026-12-26
+
+### Fixed
+- The attribute `last_change` of the link sensors changed by milliseconds on
+  every poll, so each port wrote a new state to the database every 30 seconds.
+  The time is now kept until the switch reports another change or restarts.
+- `last_change` stays known when the uptime counter of the switch wraps after
+  497 days.
+
 ## 0.2.0 - 2026-12-10
 
 ### Added

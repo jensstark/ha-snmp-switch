@@ -2,18 +2,24 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
 
 from custom_components.snmp_switch import api
 from custom_components.snmp_switch.api import (
     COUNTER32,
     COUNTER64,
+    TIMETICKS,
     PortData,
     SwitchClient,
     SwitchData,
     SwitchError,
     compute_rates,
     counter_delta,
+    keep_last_change,
+    last_change_time,
+    restarted,
 )
 
 from .conftest import (
@@ -319,3 +325,92 @@ async def test_poll_unusual_forwarding_index(agent: FakeTransport, client: Switc
     port = data.ports[if_index(1)]
     assert port.mac_count == MACS_PER_PORT[1] + 1
     assert len(port.macs) == MACS_PER_PORT[1]
+
+
+async def test_poll_keeps_last_change(agent: FakeTransport, client: SwitchClient) -> None:
+    features = {"ifx"}
+    port = if_index(4)
+    first = await client.poll(ALL_PORTS, features)
+    # The switch's clock is never exactly in step with the local one.
+    agent.advance(0.07, rx_bytes=0, tx_bytes=0)
+    second = await client.poll(ALL_PORTS, features, previous=first)
+    assert first.ports[port].last_change is not None
+    assert second.ports[port].last_change == first.ports[port].last_change
+    # A new link change gives a new time.
+    agent.values[f"{api.IF_LAST_CHANGE}.{port}"] = 100_000
+    third = await client.poll(ALL_PORTS, features, previous=second)
+    assert third.ports[port].last_change is not None
+    assert third.ports[port].last_change > first.ports[port].last_change
+    assert third.ports[if_index(5)].last_change == first.ports[if_index(5)].last_change
+
+
+NOW = datetime(2026, 12, 26, 12, 0, tzinfo=UTC)
+
+
+@pytest.mark.parametrize(
+    ("ticks", "changed", "expected"),
+    [
+        (100_000, 40_000, NOW - timedelta(seconds=600)),
+        (None, 40_000, None),
+        (100_000, None, None),
+        # Not changed since the switch started.
+        (100_000, 0, None),
+        # Changed while the values were being read.
+        (100_000, 100_050, NOW),
+        # Changed 20 s before sysUpTime wrapped, 30 s ago.
+        (1_000, TIMETICKS - 2_000, NOW - timedelta(seconds=30)),
+    ],
+)
+def test_last_change_time(
+    ticks: int | None, changed: int | None, expected: datetime | None
+) -> None:
+    assert last_change_time(ticks, changed, NOW) == expected
+
+
+@pytest.mark.parametrize(
+    ("uptime", "elapsed", "new_uptime", "expected"),
+    [
+        (1000.0, 30.0, 1030.1, False),
+        # sysUpTime wrapped.
+        (TIMETICKS / 100 - 10, 30.0, 20.0, False),
+        # Restart, also with a high uptime before.
+        (1000.0, 30.0, 5.0, True),
+        (TIMETICKS / 100 - 100_000, 30.0, 5.0, True),
+        # Long outage: the new uptime is already above the old one.
+        (600.0, 7200.0, 3600.0, True),
+        (None, 30.0, 30.0, True),
+        (30.0, 30.0, None, True),
+    ],
+)
+def test_restarted(
+    uptime: float | None, elapsed: float, new_uptime: float | None, expected: bool
+) -> None:
+    previous = _sample(uptime, 1000.0, 0)
+    assert restarted(previous, _sample(new_uptime, 1000.0 + elapsed, 0)) is expected
+
+
+@pytest.mark.parametrize(
+    ("new_uptime", "new_ticks", "kept"),
+    [
+        (1030.0, 5000, True),
+        (1030.0, 102_000, False),
+        # The same raw value after a restart is a different time.
+        (60.0, 5000, False),
+    ],
+)
+def test_keep_last_change(new_uptime: float, new_ticks: int, kept: bool) -> None:
+    previous, current = _sample(1000.0, 1000.0, 0), _sample(new_uptime, 1030.0, 0)
+    old, new = previous.ports[1], current.ports[1]
+    old.last_change, old.last_change_ticks = NOW, 5000
+    new.last_change, new.last_change_ticks = NOW + timedelta(milliseconds=8), new_ticks
+    keep_last_change(previous, current)
+    assert (new.last_change == NOW) is kept
+
+
+def test_keep_last_change_without_previous_value() -> None:
+    current = _sample(1030.0, 1030.0, 0)
+    current.ports[1].last_change = NOW
+    keep_last_change(None, current)
+    keep_last_change(SwitchData(uptime=1000.0, polled_at=1000.0, ports={}), current)
+    keep_last_change(_sample(1000.0, 1000.0, 0), current)
+    assert current.ports[1].last_change == NOW

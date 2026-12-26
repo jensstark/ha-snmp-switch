@@ -106,6 +106,13 @@ MANUFACTURERS = {
 COUNTER32 = 1 << 32
 COUNTER64 = 1 << 64
 TIMETICKS = 1 << 32
+# sysUpTime may be read a moment before ifLastChange, so a change in between
+# can lie slightly ahead of it.
+LAST_CHANGE_AHEAD_TICKS = 60 * 100
+# How far sysUpTime and the local clock may drift apart between two polls
+# before the switch counts as restarted.
+RESTART_TOLERANCE_SECONDS = 30.0
+RESTART_TOLERANCE_RATIO = 0.01
 
 
 class SwitchError(Exception):
@@ -177,6 +184,7 @@ class PortData:
     out_discards: int | None
     last_change: datetime | None
     discontinuity: int | None
+    last_change_ticks: int | None = None  # raw ifLastChange
     rx_rate: float | None = None  # Mbit/s
     tx_rate: float | None = None
     mac_count: int | None = None
@@ -514,6 +522,7 @@ class SwitchClient:
                 await self._mac_counts(ports, bridge)
             if FEATURE_LLDP in features and bridge:
                 await self._neighbours(ports, bridge)
+        keep_last_change(previous, data)
         compute_rates(previous, data, 64 if FEATURE_IFX in features else 32)
         return data
 
@@ -535,10 +544,7 @@ class SwitchClient:
             raw_speed = number(value(IF_SPEED))
             speed = raw_speed // 1_000_000 if raw_speed is not None else None
             in_octets, out_octets = number(value(IF_IN_OCTETS)), number(value(IF_OUT_OCTETS))
-        last_change = None
         changed = number(value(IF_LAST_CHANGE))
-        if ticks is not None and changed is not None and 0 < changed <= ticks:
-            last_change = now - timedelta(seconds=(ticks - changed) / 100)
         loop_state = text(value(TPLINK_LOOP_STATE))
         return PortData(
             if_index=if_index,
@@ -552,8 +558,9 @@ class SwitchClient:
             out_errors=number(value(IF_OUT_ERRORS)),
             in_discards=number(value(IF_IN_DISCARDS)),
             out_discards=number(value(IF_OUT_DISCARDS)),
-            last_change=last_change,
+            last_change=last_change_time(ticks, changed, now),
             discontinuity=number(value(IF_DISCONTINUITY)),
+            last_change_ticks=changed,
             loop=_loop(loop_state) if FEATURE_LOOPBACK in features else None,
             loop_state=loop_state,
             block_state=text(value(TPLINK_BLOCK_STATE)),
@@ -619,6 +626,52 @@ def _temperature(values: Mapping[str, SnmpValue], index: int) -> float | None:
     scale = number(values.get(f"{ENT_SENSOR_SCALE}.{index}")) or 9
     precision = number(values.get(f"{ENT_SENSOR_PRECISION}.{index}")) or 0
     return round(raw * 1000.0 ** (scale - 9) / 10.0**precision, 3)
+
+
+def last_change_time(ticks: int | None, changed: int | None, now: datetime) -> datetime | None:
+    """Return when a port last changed, None when unknown or not since the start.
+
+    ticks (sysUpTime) wraps after 497 days. A change clearly ahead of it
+    therefore happened before the wrap.
+    """
+    if ticks is None or not changed:
+        return None
+    age = ticks - changed
+    if age < -LAST_CHANGE_AHEAD_TICKS:
+        age += TIMETICKS
+    return now - timedelta(seconds=max(age, 0) / 100)
+
+
+def restarted(previous: SwitchData, current: SwitchData) -> bool:
+    """Return whether the switch restarted between two polls.
+
+    Without a restart sysUpTime advances like the local clock, also across its
+    wrap. An unknown uptime counts as a restart.
+    """
+    if previous.uptime is None or current.uptime is None:
+        return True
+    advanced = ((round(current.uptime * 100) - round(previous.uptime * 100)) % TIMETICKS) / 100
+    elapsed = current.polled_at - previous.polled_at
+    tolerance = RESTART_TOLERANCE_SECONDS + elapsed * RESTART_TOLERANCE_RATIO
+    return abs(advanced - elapsed) > tolerance
+
+
+def keep_last_change(previous: SwitchData | None, current: SwitchData) -> None:
+    """Keep the time of the last change while the raw ifLastChange is the same.
+
+    The time is computed from the local clock and differs by milliseconds on
+    every poll; without this each poll would write a new state to the database.
+    """
+    if previous is None or restarted(previous, current):
+        return
+    for if_index, port in current.ports.items():
+        old = previous.ports.get(if_index)
+        if (
+            old is not None
+            and old.last_change is not None
+            and old.last_change_ticks == port.last_change_ticks
+        ):
+            port.last_change = old.last_change
 
 
 def compute_rates(previous: SwitchData | None, current: SwitchData, bits: int) -> None:
